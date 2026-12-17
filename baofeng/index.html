@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Baofeng UV-5R Programmer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#0f1418; --panel:#161d23; --panel2:#1c252c; --line:#2a353e; --text:#dce4ea; --dim:#8696a3;
+    --accent:#f5a524; --ok:#3ecf8e; --bad:#ff5d5d; --input:#10161b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+  header h1 span{color:var(--accent)}
+  .radioinfo{margin-left:auto;color:var(--dim);font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel);align-items:center}
+  .toolbar .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+  button,.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 12px;font:inherit;cursor:pointer}
+  button:hover:not(:disabled){border-color:var(--accent)}
+  button.primary{background:var(--accent);color:#1a1200;border-color:var(--accent);font-weight:600}
+  button.danger{border-color:#5a2a2a}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  select.btn{padding:6px 8px;width:auto;font:inherit}
+  .status{display:flex;align-items:center;gap:12px;padding:8px 20px;background:var(--bg);border-bottom:1px solid var(--line);min-height:40px}
+  .bar{flex:0 0 220px;height:8px;background:var(--panel2);border-radius:5px;overflow:hidden}
+  .bar>div{height:100%;width:0;background:var(--accent);transition:width .15s}
+  #statusText{color:var(--dim)}
+  #statusText.ok{color:var(--ok)} #statusText.bad{color:var(--bad)}
+  main{display:grid;grid-template-columns:1fr 320px;height:calc(100vh - 160px);min-height:400px}
+  .tablewrap{overflow:auto}
+  table{border-collapse:collapse;width:100%}
+  thead th{position:sticky;top:0;background:var(--panel);z-index:1;text-align:left;font-weight:600;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;padding:8px 6px;border-bottom:1px solid var(--line)}
+  td{padding:3px 4px;border-bottom:1px solid #1a2228}
+  tr.empty td input,tr.empty td select{opacity:.55}
+  tr:hover td{background:#141b20}
+  td.num{color:var(--dim);text-align:right;padding-right:10px;font-family:ui-monospace,Menlo,Consolas,monospace;width:44px}
+  input,select{background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:5px 6px;font:13px ui-monospace,Menlo,Consolas,monospace;width:100%}
+  input:focus,select:focus{outline:none;border-color:var(--accent)}
+  input.err{border-color:var(--bad);background:#2a1414}
+  input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+  td.c{text-align:center}
+  .w-name{width:96px}.w-freq{width:110px}.w-dup{width:112px}.w-tone{width:92px}.w-pow{width:70px}
+  td .x{padding:3px 8px;background:none;border:none;color:var(--dim)}
+  td .x:hover{color:var(--bad)}
+  aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+  aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);margin:14px 16px 6px}
+  .help{padding:0 16px 8px;color:var(--dim);font-size:13px}
+  .help ol{padding-left:18px;margin:4px 0}
+  .help li{margin:3px 0}
+  #log{flex:1;overflow:auto;margin:0 12px 12px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;font:12px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;color:#a9b8c3;min-height:120px}
+  .nosupport{display:none;padding:12px 20px;background:#3a1c1c;color:#ffd2d2;border-bottom:1px solid #5a2a2a}
+  @media (max-width:1000px){main{grid-template-columns:1fr;height:auto}aside{border-left:none;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Baofeng <span>UV-5R</span> Programmer</h1>
+  <div class="radioinfo" id="radioInfo">No radio image loaded</div>
+</header>
+<div class="nosupport" id="noSupport">This browser can't talk to serial ports. Open this file in <b>Google Chrome</b> or <b>Microsoft Edge</b> on a desktop or laptop computer.</div>
+<div class="toolbar">
+  <button class="primary" id="btnRead">⬇ Read from radio</button>
+  <button class="primary" id="btnWrite">⬆ Write to radio</button>
+  <span class="sep"></span>
+  <button id="btnImport">Import CSV</button>
+  <button id="btnExport">Export CSV</button>
+  <span class="sep"></span>
+  <button id="btnSave">Save backup</button>
+  <button id="btnLoad">Open backup</button>
+  <span class="sep"></span>
+  <select class="btn" id="presets">
+    <option value="">Add preset channels…</option>
+    <option value="noaa">NOAA weather (7, receive only)</option>
+    <option value="calling">National simplex calling (2m / 70cm)</option>
+  </select>
+  <button class="danger" id="btnClearAll">Clear all channels</button>
+  <input type="file" id="fileCsv" accept=".csv,text/csv" hidden>
+  <input type="file" id="fileBackup" accept=".json,application/json" hidden>
+</div>
+<div class="status"><div class="bar"><div id="bar"></div></div><div id="statusText">Ready. Connect the programming cable, turn the radio on, then press “Read from radio”.</div></div>
+<main>
+  <div class="tablewrap">
+    <table>
+      <thead><tr>
+        <th>#</th><th>Name</th><th>RX freq (MHz)</th><th>Duplex</th><th>Offset / TX (MHz)</th>
+        <th>TX tone</th><th>RX tone</th><th>Power</th><th>Wide</th><th>Scan</th><th>BCL</th><th></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <aside>
+    <h2>How to use</h2>
+    <div class="help">
+      <ol>
+        <li>Plug in the cable and push the plug <b>firmly</b> into the radio until it clicks. A half-seated plug causes most connection failures.</li>
+        <li>Turn the radio on and turn the volume up a little.</li>
+        <li>Press <b>Read from radio</b> and pick the cable's port (often “USB-Serial”, “Prolific” or “CH340”).</li>
+        <li>Edit channels, then press <b>Write to radio</b>.</li>
+      </ol>
+      <b>Tones:</b> type <code>88.5</code> for CTCSS or <code>D023N</code> / <code>D023I</code> for DCS, or leave it blank for none.<br>
+      <b>Names:</b> up to 7 characters. To show names, set menu 21/22 (MDF-A/B) to NAME on the radio.<br>
+      <b>Duplex:</b> “+”/“−” use the offset, “split” takes a TX frequency, and “RX only” disables transmit.
+    </div>
+    <h2>Log</h2>
+    <div id="log"></div>
+  </aside>
+</main>
+<datalist id="toneList"></datalist>
+
+<script>
+// ==CORE START==  (no DOM access in this section — it is unit-tested separately)
+const MEM_SIZE = 0x2000;
+const NUM_CH = 128;
+const NAME_BASE = 0x1000;
+
+const CTCSS = [67.0,69.3,71.9,74.4,77.0,79.7,82.5,85.4,88.5,91.5,94.8,97.4,100.0,103.5,107.2,110.9,114.8,118.8,123.0,127.3,131.8,136.5,141.3,146.2,151.4,156.7,159.8,162.2,165.5,167.9,171.3,173.8,177.3,179.9,183.5,186.2,189.9,192.8,196.6,199.5,203.5,206.5,210.7,218.1,225.7,229.1,233.6,241.8,250.3,254.1];
+// CHIRP's DTCS code list plus 645, sorted (the UV-5R's table)
+const DCS = [23,25,26,31,32,36,43,47,51,53,54,65,71,72,73,74,114,115,116,122,125,131,132,134,143,145,152,155,156,162,165,172,174,205,212,223,225,226,243,244,245,246,251,252,255,261,263,265,266,271,274,306,311,315,325,331,332,343,346,351,356,364,365,371,411,412,413,423,431,432,445,446,452,454,455,462,464,465,466,503,506,516,523,526,532,546,565,606,612,624,627,631,632,645,654,662,664,703,712,723,731,732,734,743,754];
+
+// Handshake "magic" strings, tried in order (from CHIRP's uv5r driver)
+const MAGICS = [
+  {name:'UV-5R / BF-F8HP', bytes:[0x50,0xBB,0xFF,0x20,0x12,0x07,0x25]},
+  {name:'UV-5R (early firmware)', bytes:[0x50,0xBB,0xFF,0x01,0x25,0x98,0x4D]},
+  {name:'UV-82', bytes:[0x50,0xBB,0xFF,0x20,0x13,0x01,0x05]},
+];
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---- frequency helpers (radio stores little-endian BCD in 10 Hz units) ----
+function bcdRead(mem, off){
+  let s = '';
+  for (let i = 3; i >= 0; i--){ const b = mem[off+i]; s += (b>>4).toString() + (b&15).toString(); }
+  return parseInt(s, 10) * 10;
+}
+function bcdWrite(mem, off, hz){
+  const s = String(Math.round(hz/10)).padStart(8,'0');
+  for (let i = 0; i < 4; i++){
+    const pair = s.substr(6 - i*2, 2);
+    mem[off+i] = (parseInt(pair[0])<<4) | parseInt(pair[1]);
+  }
+}
+function isFF(mem, off, n){ for (let i=0;i<n;i++) if (mem[off+i]!==0xFF) return false; return true; }
+
+function parseMHz(str){
+  str = String(str ?? '').trim();
+  if (!str) return null;
+  if (!/^\d+(\.\d+)?$/.test(str)) return NaN;
+  return Math.round(parseFloat(str) * 1e5) * 10; // Hz, rounded to 10 Hz
+}
+function fmtMHz(hz){
+  if (hz == null) return '';
+  let s = (hz/1e6).toFixed(5).replace(/0+$/,'');
+  const dec = s.split('.')[1] || '';
+  if (dec.length < 3) s = (hz/1e6).toFixed(3);
+  return s;
+}
+function inBand(hz){ return (hz >= 136e6 && hz <= 174e6) || (hz >= 400e6 && hz <= 520e6); }
+
+// ---- tones: '' = none, '88.5' = CTCSS, 'D023N' / 'D023I' = DCS ----
+function decodeTone(v){
+  if (v === 0 || v === 0xFFFF) return '';
+  if (v >= 0x0258) return (v/10).toFixed(1);
+  let idx, pol;
+  if (v > 0x69){ idx = v - 0x6A; pol = 'I'; } else { idx = v - 1; pol = 'N'; }
+  const code = DCS[idx];
+  if (code === undefined) return '';
+  return 'D' + String(code).padStart(3,'0') + pol;
+}
+function normalizeTone(str){
+  str = String(str ?? '').trim().toUpperCase();
+  if (!str || str === 'OFF' || str === 'NONE') return '';
+  let m = str.match(/^D?(\d{3})([NIR])$/);
+  if (m){
+    const code = parseInt(m[1],10);
+    if (!DCS.includes(code)) return null;
+    return 'D' + m[1] + (m[2]==='N' ? 'N' : 'I');
+  }
+  m = str.match(/^(\d{2,3}(\.\d)?)$/);
+  if (m){
+    const f = parseFloat(m[1]);
+    const hit = CTCSS.find(t => Math.abs(t - f) < 0.05);
+    return hit === undefined ? null : hit.toFixed(1);
+  }
+  return null;
+}
+function encodeTone(str){
+  if (!str) return 0xFFFF;
+  if (str[0] === 'D'){
+    const idx = DCS.indexOf(parseInt(str.substr(1,3),10));
+    return str[4] === 'N' ? idx + 1 : idx + 0x6A;
+  }
+  return Math.round(parseFloat(str) * 10);
+}
+
+// ---- channels ----
+// ch = {rx, duplex:''|'+'|'-'|'split'|'off', offset (Hz; TX freq when split), txTone, rxTone, power:0 High|1 Low, wide, scan, bcl, name}
+function txFreq(ch){
+  switch (ch.duplex){
+    case '+': return ch.rx + ch.offset;
+    case '-': return ch.rx - ch.offset;
+    case 'split': return ch.offset;
+    case 'off': return null;
+    default: return ch.rx;
+  }
+}
+function decodeChannel(mem, i){
+  const o = i*16;
+  if (mem[o] === 0xFF) return null;
+  const rx = bcdRead(mem, o);
+  let duplex = '', offset = 0;
+  if (isFF(mem, o+4, 4)) duplex = 'off';
+  else {
+    const tx = bcdRead(mem, o+4), d = tx - rx;
+    if (d === 0) duplex = '';
+    else if (Math.abs(d) > 70e6){ duplex = 'split'; offset = tx; }
+    else { duplex = d > 0 ? '+' : '-'; offset = Math.abs(d); }
+  }
+  const no = NAME_BASE + i*16;
+  let name = '';
+  for (let k=0;k<7;k++){ const b = mem[no+k]; if (b===0xFF || b===0x00) break; name += String.fromCharCode(b); }
+  return {
+    rx, duplex, offset,
+    rxTone: decodeTone(mem[o+8] | (mem[o+9]<<8)),
+    txTone: decodeTone(mem[o+10] | (mem[o+11]<<8)),
+    power: (mem[o+14] & 3) ? 1 : 0,
+    wide: !!(mem[o+15] & 0x40),
+    bcl: !!(mem[o+15] & 0x08),
+    scan: !!(mem[o+15] & 0x04),
+    name: name.trimEnd(),
+  };
+}
+function encodeChannel(mem, i, ch){
+  const o = i*16, no = NAME_BASE + i*16;
+  if (!ch){
+    mem.fill(0xFF, o, o+16);
+    mem.fill(0xFF, no, no+16);
+    return;
+  }
+  if (mem[o] === 0xFF) mem.fill(0x00, o, o+16);   // new channel: start clean, like CHIRP
+  bcdWrite(mem, o, ch.rx);
+  const tx = txFreq(ch);
+  if (tx == null) mem.fill(0xFF, o+4, o+8); else bcdWrite(mem, o+4, tx);
+  const rt = encodeTone(ch.rxTone), tt = encodeTone(ch.txTone);
+  mem[o+8] = rt & 0xFF; mem[o+9] = rt >> 8;
+  mem[o+10] = tt & 0xFF; mem[o+11] = tt >> 8;
+  mem[o+12] = (mem[o+12] & ~0x10) | (ch.rx >= 400e6 ? 0x10 : 0);
+  mem[o+14] = (mem[o+14] & ~0x03) | (ch.power ? 1 : 0);
+  mem[o+15] = (mem[o+15] & ~0x4C) | (ch.wide ? 0x40 : 0) | (ch.bcl ? 0x08 : 0) | (ch.scan ? 0x04 : 0);
+  const nm = cleanName(ch.name);
+  if (isFF(mem, no, 16) && nm) mem.fill(0xFF, no, no+16);
+  for (let k=0;k<7;k++) mem[no+k] = k < nm.length ? nm.charCodeAt(k) : 0xFF;
+}
+function cleanName(s){ return String(s ?? '').toUpperCase().replace(/[^A-Z0-9 \-\/_+*]/g,'').slice(0,7).trimEnd(); }
+
+function validateChannel(ch){
+  const errs = [];
+  if (!inBand(ch.rx)) errs.push('RX frequency must be 136–174 or 400–520 MHz');
+  if (['+','-','split'].includes(ch.duplex)){
+    const tx = txFreq(ch);
+    if (!ch.offset || !inBand(tx)) errs.push('TX frequency/offset is out of range');
+  }
+  return errs;
+}
+function newChannel(rx){
+  return {rx, duplex:'', offset:0, txTone:'', rxTone:'', power:0, wide:true, scan:true, bcl:false, name:''};
+}
+
+// ---- CHIRP-compatible CSV ----
+const CSV_HEAD = ['Location','Name','Frequency','Duplex','Offset','Tone','rToneFreq','cToneFreq','DtcsCode','DtcsPolarity','RxDtcsCode','CrossMode','Mode','TStep','Skip','Power','Comment','URCALL','RPT1CALL','RPT2CALL','DVCODE'];
+function toneKind(t){ return !t ? '' : (t[0]==='D' ? 'DTCS' : 'Tone'); }
+function chToCsvRow(i, ch){
+  let tone='', rT='88.5', cT='88.5', dc='023', pol='NN', rdc='023', cross='Tone->Tone';
+  const tk = toneKind(ch.txTone), rk = toneKind(ch.rxTone);
+  const dcode = t => t.substr(1,3), dpol = t => t[4]==='N' ? 'N' : 'R';
+  if (!tk && !rk) tone = '';
+  else if (tk==='Tone' && !rk){ tone='Tone'; rT=ch.txTone; }
+  else if (tk==='Tone' && rk==='Tone' && ch.txTone===ch.rxTone){ tone='TSQL'; rT=cT=ch.txTone; }
+  else if (tk==='DTCS' && rk==='DTCS' && dcode(ch.txTone)===dcode(ch.rxTone)){ tone='DTCS'; dc=rdc=dcode(ch.txTone); pol=dpol(ch.txTone)+dpol(ch.rxTone); }
+  else {
+    tone='Cross'; cross = tk + '->' + rk;
+    let p0='N', p1='N';
+    if (tk==='Tone') rT=ch.txTone; if (tk==='DTCS'){ dc=dcode(ch.txTone); p0=dpol(ch.txTone); }
+    if (rk==='Tone') cT=ch.rxTone; if (rk==='DTCS'){ rdc=dcode(ch.rxTone); p1=dpol(ch.rxTone); }
+    pol = p0+p1;
+  }
+  const off = ch.duplex==='split' ? fmtMHz(ch.offset) : (ch.duplex==='+'||ch.duplex==='-') ? (ch.offset/1e6).toFixed(6) : '0.000000';
+  return [i, ch.name, (ch.rx/1e6).toFixed(6), ch.duplex, off, tone, rT, cT, dc, pol, rdc, cross,
+          ch.wide?'FM':'NFM', '5.00', ch.scan?'':'S', ch.power?'1.0W':'4.0W', '', '', '', '', ''];
+}
+function csvEscape(v){ v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }
+function exportCsv(channels){
+  const lines = [CSV_HEAD.join(',')];
+  channels.forEach((ch,i) => { if (ch) lines.push(chToCsvRow(i, ch).map(csvEscape).join(',')); });
+  return lines.join('\r\n') + '\r\n';
+}
+function parseCsv(text){
+  const rows = []; let row = [], f = '', q = false;
+  for (let i=0;i<text.length;i++){
+    const c = text[i];
+    if (q){
+      if (c === '"'){ if (text[i+1] === '"'){ f+='"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"') q = true;
+    else if (c === ','){ row.push(f); f=''; }
+    else if (c === '\n' || c === '\r'){
+      if (c==='\r' && text[i+1]==='\n') i++;
+      row.push(f); f=''; if (row.some(x=>x!=='')) rows.push(row); row=[];
+    } else f += c;
+  }
+  row.push(f); if (row.some(x=>x!=='')) rows.push(row);
+  return rows;
+}
+function importCsv(text){
+  const rows = parseCsv(text.replace(/^\uFEFF/,''));
+  if (!rows.length) throw new Error('The CSV file is empty');
+  const head = rows[0].map(h => h.trim());
+  const col = n => head.indexOf(n);
+  if (col('Frequency') < 0) throw new Error('This doesn\'t look like a CHIRP CSV (no "Frequency" column)');
+  const get = (r, n, d='') => { const k = col(n); return k < 0 || r[k] === undefined ? d : r[k].trim(); };
+  const out = [], problems = [];
+  let auto = 0;
+  for (const r of rows.slice(1)){
+    let loc = parseInt(get(r,'Location',''),10);
+    if (isNaN(loc)) loc = auto;
+    auto = loc + 1;
+    if (loc < 0 || loc >= NUM_CH){ problems.push(`Location ${loc} skipped (radio has 0–127)`); continue; }
+    const rx = parseMHz(get(r,'Frequency'));
+    if (!rx){ problems.push(`Location ${loc}: bad frequency`); continue; }
+    const ch = newChannel(rx);
+    ch.name = cleanName(get(r,'Name'));
+    const dup = get(r,'Duplex').toLowerCase();
+    ch.duplex = ['+','-','split','off'].includes(dup) ? dup : '';
+    const off = parseMHz(get(r,'Offset','0')) || 0;
+    if (ch.duplex==='+'||ch.duplex==='-'||ch.duplex==='split') ch.offset = off;
+    const tone = get(r,'Tone'), rT = get(r,'rToneFreq','88.5'), cT = get(r,'cToneFreq','88.5');
+    const dc = get(r,'DtcsCode','023').padStart(3,'0'), rdc = get(r,'RxDtcsCode',dc).padStart(3,'0');
+    const pol = (get(r,'DtcsPolarity','NN') + 'NN').toUpperCase();
+    const D = (code,p) => normalizeTone('D' + code + (p==='R'?'I':'N')) || '';
+    const T = v => normalizeTone(v) || '';
+    if (tone==='Tone') ch.txTone = T(rT);
+    else if (tone==='TSQL') ch.txTone = ch.rxTone = T(cT);
+    else if (tone==='DTCS'){ ch.txTone = D(dc,pol[0]); ch.rxTone = D(dc,pol[1]); }
+    else if (tone==='Cross'){
+      const [a,b] = get(r,'CrossMode','Tone->Tone').split('->');
+      if (a==='Tone') ch.txTone = T(rT); else if (a==='DTCS') ch.txTone = D(dc,pol[0]);
+      if (b==='Tone') ch.rxTone = T(cT); else if (b==='DTCS') ch.rxTone = D(rdc,pol[1]);
+    }
+    ch.wide = get(r,'Mode','FM').toUpperCase() !== 'NFM';
+    ch.scan = get(r,'Skip').toUpperCase() !== 'S';
+    const pw = get(r,'Power','');
+    ch.power = /low/i.test(pw) || (parseFloat(pw) > 0 && parseFloat(pw) < 2.5) ? 1 : 0;
+    const errs = validateChannel(ch);
+    if (errs.length){ problems.push(`Location ${loc}: ${errs[0]}`); continue; }
+    out.push([loc, ch]);
+  }
+  return {channels: out, problems};
+}
+
+// ---- serial transport (works with a Web Serial SerialPort or any object with readable/writable streams) ----
+class SerialIO {
+  constructor(port){ this.port = port; this.buf = []; this.waiters = []; }
+  async open(){
+    await this.port.open({baudRate:9600, dataBits:8, stopBits:1, parity:'none', flowControl:'none'});
+    this.writer = this.port.writable.getWriter();
+    this.reader = this.port.readable.getReader();
+    this._pump();
+  }
+  async _pump(){
+    try {
+      for (;;){
+        const {value, done} = await this.reader.read();
+        if (done) break;
+        if (value) for (const b of value) this.buf.push(b);
+        const w = this.waiters; this.waiters = []; w.forEach(f => f());
+      }
+    } catch (e) { /* port closed */ }
+  }
+  async read(n, timeout = 1000){
+    const end = Date.now() + timeout;
+    while (this.buf.length < n){
+      const rem = end - Date.now();
+      if (rem <= 0) break;
+      await new Promise(res => { const t = setTimeout(res, rem); this.waiters.push(() => { clearTimeout(t); res(); }); });
+    }
+    return Uint8Array.from(this.buf.splice(0, Math.min(n, this.buf.length)));
+  }
+  flush(){ this.buf.length = 0; }
+  async write(bytes){ await this.writer.write(Uint8Array.from(bytes)); }
+  async close(){
+    try { await this.reader.cancel(); } catch {}
+    try { this.reader.releaseLock(); } catch {}
+    try { this.writer.releaseLock(); } catch {}
+    try { await this.port.close(); } catch {}
+  }
+}
+
+const hex = a => Array.from(a, b => b.toString(16).padStart(2,'0')).join(' ');
+
+async function radioIdent(io, log){
+  for (let attempt = 0; attempt < MAGICS.length; attempt++){
+    const m = MAGICS[attempt];
+    if (attempt) await sleep(1500);   // let the radio give up on the previous attempt
+    io.flush();
+    log(`Handshake as ${m.name}…`);
+    for (const b of m.bytes){ await io.write([b]); await sleep(10); }
+    const ack = await io.read(1, 1000);
+    if (ack.length !== 1 || ack[0] !== 0x06){ log(ack.length ? `  got ${hex(ack)}, not 06` : '  no answer'); continue; }
+    await io.write([0x02]);
+    const id = [];
+    for (let k = 0; k < 12; k++){
+      const r = await io.read(1, 1000);
+      if (!r.length) break;
+      id.push(r[0]);
+      if (r[0] === 0xDD) break;
+    }
+    if (id[0] !== 0xAA || id[id.length-1] !== 0xDD)
+      throw new Error(`Radio sent an unexpected ID (${hex(id)}). It may not be a UV-5R-family radio.`);
+    await io.write([0x06]);
+    const a2 = await io.read(1, 1000);
+    if (a2[0] !== 0x06) throw new Error('Radio refused to enter clone mode.');
+    log(`  radio ID: ${hex(id)}`);
+    return {model: m.name, ident: id};
+  }
+  throw new Error('The radio did not respond. Check that it is switched on, that the cable is pushed fully into the radio, and that you picked the right port.');
+}
+
+async function readBlock(io, addr, size, first){
+  await io.write([0x53, addr >> 8, addr & 0xFF, size]);
+  if (!first){
+    const a = await io.read(1, 1500);
+    if (a[0] !== 0x06) throw new Error(`Radio refused to send block 0x${addr.toString(16)}`);
+  }
+  const h = await io.read(4, 1500);
+  if (h.length !== 4 || h[0] !== 0x58 || ((h[1]<<8)|h[2]) !== addr || h[3] !== size)
+    throw new Error(`Bad reply for block 0x${addr.toString(16)} (${hex(h)})`);
+  const d = await io.read(size, 2000);
+  if (d.length !== size) throw new Error(`Short read at block 0x${addr.toString(16)}`);
+  await io.write([0x06]);
+  await sleep(30);
+  return d;
+}
+
+async function downloadImage(io, log, progress){
+  const id = await radioIdent(io, log);
+  const mem = new Uint8Array(MEM_SIZE).fill(0xFF);
+  const blocks = [0x1EC0, 0x1F00];
+  for (let a = 0; a < 0x1800; a += 0x40) blocks.push(a);
+  for (let a = 0x1F40; a < 0x2000; a += 0x40) blocks.push(a);
+  for (let k = 0; k < blocks.length; k++){
+    mem.set(await readBlock(io, blocks[k], 0x40, k === 0), blocks[k]);
+    progress(k+1, blocks.length);
+  }
+  const fw = String.fromCharCode(...mem.subarray(0x1EF0, 0x1EFE)).replace(/[^\x20-\x7E]/g,'').trim();
+  log(`Read complete. Firmware: ${fw || 'unknown'}`);
+  return {mem, ident: id.ident, model: id.model, firmware: fw};
+}
+
+// Only the channel (0x0000-0x07FF) and name (0x1000-0x17FF) areas are written, so radio settings are left alone.
+const WRITE_RANGES = [[0x0000, 0x0800], [0x1000, 0x1800]];
+async function uploadImage(io, mem, log, progress){
+  const id = await radioIdent(io, log);
+  io.flush();
+  const addrs = [];
+  for (const [s,e] of WRITE_RANGES) for (let a = s; a < e; a += 0x10) addrs.push(a);
+  for (let k = 0; k < addrs.length; k++){
+    const a = addrs[k];
+    await io.write([0x58, a >> 8, a & 0xFF, 0x10, ...mem.subarray(a, a+0x10)]);
+    const ack = await io.read(1, 1500);
+    if (ack[0] !== 0x06) throw new Error(`Radio refused block 0x${a.toString(16)} — stopped. Read the radio again before retrying.`);
+    progress(k+1, addrs.length);
+  }
+  log('Write complete.');
+  return id;
+}
+// ==CORE END==
+
+// ===================== UI =====================
+const $ = id => document.getElementById(id);
+const state = { mem: null, channels: Array(NUM_CH).fill(null), info: null, fromRadio: false, busy: false, dirty: false };
+
+function log(msg){ const el = $('log'); el.textContent += msg + '\n'; el.scrollTop = el.scrollHeight; }
+function setStatus(msg, cls=''){ const s = $('statusText'); s.textContent = msg; s.className = cls; }
+function progress(d, t){ $('bar').style.width = (100*d/t).toFixed(1) + '%'; }
+function setBusy(b){ state.busy = b; document.querySelectorAll('.toolbar button, .toolbar select').forEach(x => x.disabled = b); }
+function updateInfo(){
+  $('radioInfo').textContent = state.info ? `${state.info.model} · FW ${state.info.firmware || '?'}` : 'No radio image loaded';
+}
+
+// datalist of tones
+(function(){
+  const dl = $('toneList');
+  const opts = [...CTCSS.map(t => t.toFixed(1)), ...DCS.map(c => 'D'+String(c).padStart(3,'0')+'N'), ...DCS.map(c => 'D'+String(c).padStart(3,'0')+'I')];
+  dl.innerHTML = opts.map(o => `<option value="${o}">`).join('');
+})();
+
+function rowHtml(i){
+  return `<tr data-i="${i}">
+    <td class="num">${i}</td>
+    <td class="w-name"><input data-f="name" maxlength="7"></td>
+    <td class="w-freq"><input data-f="rx" inputmode="decimal" placeholder="—"></td>
+    <td class="w-dup"><select data-f="duplex"><option value="">simplex</option><option value="+">+</option><option value="-">−</option><option value="split">split</option><option value="off">RX only</option></select></td>
+    <td class="w-freq"><input data-f="offset" inputmode="decimal"></td>
+    <td class="w-tone"><input data-f="txTone" list="toneList" placeholder="none"></td>
+    <td class="w-tone"><input data-f="rxTone" list="toneList" placeholder="none"></td>
+    <td class="w-pow"><select data-f="power"><option value="0">High</option><option value="1">Low</option></select></td>
+    <td class="c"><input type="checkbox" data-f="wide"></td>
+    <td class="c"><input type="checkbox" data-f="scan"></td>
+    <td class="c"><input type="checkbox" data-f="bcl"></td>
+    <td><button class="x" title="Clear channel">✕</button></td>
+  </tr>`;
+}
+const tbody = $('rows');
+tbody.innerHTML = Array.from({length: NUM_CH}, (_, i) => rowHtml(i)).join('');
+
+function fieldsOf(tr){ const f = {}; tr.querySelectorAll('[data-f]').forEach(el => f[el.dataset.f] = el); return f; }
+function renderRow(i){
+  const tr = tbody.children[i], f = fieldsOf(tr), ch = state.channels[i];
+  tr.classList.toggle('empty', !ch);
+  tr.querySelectorAll('input').forEach(el => el.classList.remove('err'));
+  if (!ch){
+    f.name.value = f.rx.value = f.offset.value = f.txTone.value = f.rxTone.value = '';
+    f.duplex.value = ''; f.power.value = '0'; f.wide.checked = f.scan.checked = f.bcl.checked = false;
+    f.offset.disabled = true;
+    return;
+  }
+  f.name.value = ch.name; f.rx.value = fmtMHz(ch.rx); f.duplex.value = ch.duplex;
+  f.offset.disabled = !['+','-','split'].includes(ch.duplex);
+  f.offset.placeholder = ch.duplex === 'split' ? 'TX MHz' : (f.offset.disabled ? '' : 'offset');
+  f.offset.value = f.offset.disabled ? '' : fmtMHz(ch.offset);
+  f.txTone.value = ch.txTone; f.rxTone.value = ch.rxTone; f.power.value = String(ch.power);
+  f.wide.checked = ch.wide; f.scan.checked = ch.scan; f.bcl.checked = ch.bcl;
+}
+function renderAll(){ for (let i = 0; i < NUM_CH; i++) renderRow(i); updateInfo(); }
+
+function onRowChange(e){
+  const el = e.target, tr = el.closest('tr'); if (!tr || !el.dataset.f) return;
+  const i = +tr.dataset.i, f = fieldsOf(tr), key = el.dataset.f;
+  let ch = state.channels[i] ? {...state.channels[i]} : null;
+  el.classList.remove('err');
+
+  if (key === 'rx'){
+    const hz = parseMHz(el.value);
+    if (hz === null){ state.channels[i] = null; state.dirty = true; renderRow(i); return; }
+    if (isNaN(hz) || !inBand(hz)){ el.classList.add('err'); setStatus(`Channel ${i}: RX must be 136–174 or 400–520 MHz`, 'bad'); return; }
+    ch = ch || newChannel(hz);
+    ch.rx = hz;
+  } else {
+    if (!ch){ setStatus(`Enter an RX frequency for channel ${i} first`, 'bad'); renderRow(i); return; }
+    if (key === 'name'){ ch.name = cleanName(el.value); }
+    else if (key === 'duplex'){
+      ch.duplex = el.value;
+      if ((ch.duplex === '+' || ch.duplex === '-') && (!ch.offset || ch.offset > 70e6)) ch.offset = ch.rx >= 400e6 ? 5e6 : 0.6e6;
+      if (ch.duplex === 'split' && (!ch.offset || ch.offset < 100e6)) ch.offset = ch.rx;
+    }
+    else if (key === 'offset'){
+      const hz = parseMHz(el.value);
+      if (!hz){ el.classList.add('err'); setStatus(`Channel ${i}: enter an offset or TX frequency in MHz`, 'bad'); return; }
+      ch.offset = hz;
+    }
+    else if (key === 'txTone' || key === 'rxTone'){
+      const t = normalizeTone(el.value);
+      if (t === null){ el.classList.add('err'); setStatus(`Channel ${i}: unknown tone “${el.value}”. Use e.g. 100.0 or D023N`, 'bad'); return; }
+      ch[key] = t;
+    }
+    else if (key === 'power') ch.power = +el.value;
+    else ch[key] = el.checked;
+  }
+  const errs = validateChannel(ch);
+  if (errs.length){ el.classList.add('err'); setStatus(`Channel ${i}: ${errs[0]}`, 'bad'); return; }
+  state.channels[i] = ch; state.dirty = true;
+  renderRow(i);
+  setStatus(`Channel ${i} updated (not yet written to radio)`);
+}
+tbody.addEventListener('change', onRowChange);
+tbody.addEventListener('click', e => {
+  if (!e.target.classList.contains('x')) return;
+  const i = +e.target.closest('tr').dataset.i;
+  state.channels[i] = null; state.dirty = true; renderRow(i);
+});
+
+// ---- radio actions ----
+async function withPort(fn){
+  if (!('serial' in navigator)){ setStatus('Web Serial not available — use Chrome or Edge', 'bad'); return; }
+  let port;
+  try { port = await navigator.serial.requestPort(); }
+  catch { setStatus('No port selected.'); return; }
+  const io = new SerialIO(port);
+  setBusy(true); progress(0,1);
+  try {
+    await io.open();
+    await fn(io);
+  } catch (e){
+    log('ERROR: ' + e.message); setStatus(e.message, 'bad');
+    if (/open/i.test(e.message)) log('Tip: close CHIRP or any other program using the cable, then try again.');
+  } finally {
+    await io.close(); setBusy(false);
+  }
+}
+
+$('btnRead').onclick = () => {
+  if (state.dirty && !confirm('Reading will replace your unsaved edits. Continue?')) return;
+  withPort(async io => {
+    setStatus('Reading from radio… keep the cable still.');
+    const img = await downloadImage(io, log, progress);
+    state.mem = img.mem; state.info = {model: img.model, firmware: img.firmware, ident: img.ident};
+    state.fromRadio = true; state.dirty = false;
+    state.channels = Array.from({length: NUM_CH}, (_, i) => decodeChannel(state.mem, i));
+    renderAll();
+    const n = state.channels.filter(Boolean).length;
+    setStatus(`Read OK — ${n} channels in use. Tip: click “Save backup” to keep a copy before changing anything.`, 'ok');
+  });
+};
+
+$('btnWrite').onclick = () => {
+  const used = state.channels.filter(Boolean).length;
+  if (!state.mem){
+    if (!confirm('You haven\'t read this radio yet. Reading first is recommended so hidden channel settings are kept.\n\nWrite anyway?')) return;
+  }
+  if (!confirm(`Write ${used} channels to the radio now?\n\nThis replaces all 128 memory channels. Radio settings (menus) are not touched.`)) return;
+  withPort(async io => {
+    const mem = state.mem ? state.mem.slice() : new Uint8Array(MEM_SIZE).fill(0xFF);
+    state.channels.forEach((ch, i) => encodeChannel(mem, i, ch));
+    setStatus('Writing to radio… do not unplug the cable.');
+    await uploadImage(io, mem, log, progress);
+    state.mem = mem; state.dirty = false;
+    setStatus('Write OK. The radio restarts itself; your channels are ready.', 'ok');
+  });
+};
+
+// ---- files ----
+function download(name, data, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], {type}));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const stamp = () => new Date().toISOString().slice(0,10);
+
+$('btnExport').onclick = () => {
+  if (!state.channels.some(Boolean)){ setStatus('No channels to export', 'bad'); return; }
+  download(`baofeng-channels-${stamp()}.csv`, exportCsv(state.channels), 'text/csv');
+  setStatus('CSV exported (opens in Excel or CHIRP).', 'ok');
+};
+$('btnImport').onclick = () => $('fileCsv').click();
+$('fileCsv').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const {channels, problems} = importCsv(await file.text());
+    if (!channels.length) throw new Error('No usable channels found in that file');
+    const replace = confirm(`Found ${channels.length} channels.\n\nOK = replace all current channels\nCancel = merge into the matching channel numbers`);
+    if (replace) state.channels = Array(NUM_CH).fill(null);
+    for (const [loc, ch] of channels) state.channels[loc] = ch;
+    state.dirty = true; renderAll();
+    problems.forEach(p => log('CSV: ' + p));
+    setStatus(`Imported ${channels.length} channels${problems.length ? `, ${problems.length} skipped (see log)` : ''}. Press “Write to radio” to send them.`, 'ok');
+  } catch (err){ setStatus(err.message, 'bad'); }
+};
+
+$('btnSave').onclick = () => {
+  const mem = state.mem ? state.mem.slice() : new Uint8Array(MEM_SIZE).fill(0xFF);
+  state.channels.forEach((ch, i) => encodeChannel(mem, i, ch));
+  let bin = ''; mem.forEach(b => bin += String.fromCharCode(b));
+  const data = {format: 'baofeng-web-programmer', version: 1, saved: new Date().toISOString(), info: state.info, image: btoa(bin)};
+  download(`baofeng-backup-${stamp()}.json`, JSON.stringify(data, null, 1), 'application/json');
+  setStatus('Backup saved.', 'ok');
+};
+$('btnLoad').onclick = () => $('fileBackup').click();
+$('fileBackup').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.format !== 'baofeng-web-programmer') throw new Error('Not a backup from this programmer');
+    const bin = atob(data.image), mem = new Uint8Array(MEM_SIZE);
+    for (let k = 0; k < MEM_SIZE; k++) mem[k] = bin.charCodeAt(k);
+    state.mem = mem; state.info = data.info; state.fromRadio = false; state.dirty = true;
+    state.channels = Array.from({length: NUM_CH}, (_, i) => decodeChannel(mem, i));
+    renderAll();
+    setStatus(`Backup from ${data.saved?.slice(0,10) || 'unknown date'} loaded. Press “Write to radio” to restore it.`, 'ok');
+  } catch (err){ setStatus('Could not open backup: ' + err.message, 'bad'); }
+};
+
+// ---- presets ----
+const PRESETS = {
+  noaa: [['WX1',162.55],['WX2',162.4],['WX3',162.475],['WX4',162.425],['WX5',162.45],['WX6',162.5],['WX7',162.525]]
+        .map(([n,f]) => ({...newChannel(Math.round(f*1e6)), name:n, duplex:'off', power:1})),
+  calling: [['2M CALL',146.52],['70CM CL',446.0]].map(([n,f]) => ({...newChannel(Math.round(f*1e6)), name:n})),
+};
+$('presets').onchange = e => {
+  const list = PRESETS[e.target.value]; e.target.value = ''; if (!list) return;
+  let placed = 0;
+  for (const ch of list){
+    const slot = state.channels.findIndex(c => !c);
+    if (slot < 0) break;
+    state.channels[slot] = {...ch}; renderRow(slot); placed++;
+  }
+  state.dirty = true;
+  setStatus(placed === list.length ? `Added ${placed} channels in the first empty slots.` : `Only ${placed} of ${list.length} fit — memory is full.`, placed ? 'ok' : 'bad');
+};
+$('btnClearAll').onclick = () => {
+  if (!confirm('Clear all 128 channels in this editor? (The radio is not changed until you write.)')) return;
+  state.channels = Array(NUM_CH).fill(null); state.dirty = true; renderAll();
+};
+
+window.addEventListener('beforeunload', e => { if (state.dirty){ e.preventDefault(); e.returnValue = ''; } });
+if (!('serial' in navigator)){ $('noSupport').style.display = 'block'; ['btnRead','btnWrite'].forEach(id => $(id).disabled = true); }
+renderAll();
+log('Ready. Supports UV-5R family (UV-5R, UV-5RA/E, BF-F8HP, UV-82, GT-3 and similar).');
+</script>
+</body>
+</html>
