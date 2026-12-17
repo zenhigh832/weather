@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Weather station</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Weather">
+<meta name="theme-color" content="#0b0c10">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEPUlEQVR4Xu3dQW7TUBRGYRcxIwOWwAgxYwvMkboFtla2gMS8W+isEyQW0QWgypIVnDrNreN3z30+3xQQtjn5naQlvflw+DhIL3nnZdES45BxKM7lkMuhOJdDLofiXA65HIpzOeRyKM7lkMuhOJdDLofiXA65HIpzOeRyKM7lkMuhOJdDLofiXA65HIpzOeRyKM7lkMuhuPfxP4L29OvbJcd3uL2/5Lft3E0HH8FwYRBLDGVJ4ThWNnHKSmZKxnH1LI6ZyKRYHJtmYSJVl6NZFiYyqfE+R0oZw5D290LQbytZWczs84kIejkgZex2QrhxcMoY0Y6nAWgczH8J5lFthxgH+d+AfGxXh4uDf/X5R3gtrDiqXPcqx7kSKI5aV7zW0b4NJY6K17riMYdQ4hAQIo66D8G6R36J/DiqX9/qx39GfhzCSo6jj4ddH2dxKjkOkWXG0dMDrqdzmWTGIbi0OPp7qPV3RmlxiM84tCgnjv4WeNTZeeXEoRKMQ7DbikpIWI7ObswzPZ1dQhyqwjjkcw7FuRxyORTncsjlUJzLoUW9fQ5pG38+3535ix4e//vFr18+tTmqqzOOi5yv4byHx7/Hv6FQK8Zxzpomlkyt8Csxjhds0cQpfiU5HxjH/OpUmybOoG2Jy/EsPYvRuCWcRHwpSyljMnsCm2jXywEZjKWnI+kTkrMchM98xZbBmZA9Lgc/i1kfWROSsxyJCpWRPiFpcaTcWSqWcfxCprG0ONqrW0ZWH5lxtByP6mWk9JEZRzN9lNG+j+Q4GoxHT2U07iM5DpHlx7HpePQ3Gy3HI+ersqfWfJ221wJetfWbYyXfId1tDY1RluOSTz6xiVObjgdoOQ6390s3F7NIAVqO0awPs3jVduOR/2pl5vjFi2XkAt1WJofbe853Q+0Zbjmmb6VUOlwcbkbUdleMFcd256k3AMVhGTSUOCwDCBGHZTAh4hBTfhzOBlZ+HMJKjsPZIEuOQ2SZcTgbcJlxCM44tCgtDu8pfGlxiM84xLutiM/lkMuhOJdDLofiXA7xlmO7/6ela3E5xFsO8WUuh3cWuMw4BJcch+NBlhyHyPLjcDyw8uMQFiIOx4MJEQfqp95pQonDPoBAcdgHDSsO+0DBxWEfHMQ4xj58CZMOGsfIPnKh43BCctHjmCbEFWmP+PHWS6Y+/H+2bVSKYzJbEVvZCO5HaoijxnMOpTAOLTIOGYfiXA65HIqr9D7H04/v8RMkOvz8TTysEzXe5+gmi2P8RAo85+iyjOefoIsfQnoc/Cu4Bvzs6HEoEToO+APrKsjniI5DuYxDvgmmOJdDNZeD/zbReuRzdDlUczmGAf3AWo88G8NQYTngV/DN+OdV4wtvI/L7RSH8LEaV4lBjPiFV2SekSuRyyOVQnMshl0NxLodcDsW5HHI5FOdyyOVQnMshl0NxLodcDsW5HHI5FPcPI3ABoR07HG0AAAAASUVORK5CYII=">
+<style>
+:root{color-scheme:dark;--bg:#0b0c10;--panel:#15171d;--line:#262a33;--ink:#eef1f6;--dim:#8d94a3;--sky:#7fd8ff;--sun:#ffbe50;--alarm:#ff6b5b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,-apple-system,"SF Pro Rounded",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:filter .4s}
+#bar{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#bar .place{color:var(--dim);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar .btns{display:flex;gap:8px;flex:none}
+#bar button{min-width:44px;padding:0 12px;font-size:14px;color:var(--dim)}
+#main{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:18px}
+@media (orientation:landscape){#main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center}}
+#clock{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:-.03em;line-height:.95;font-size:clamp(72px,24vw,230px);white-space:nowrap}
+@media (orientation:landscape){#clock{font-size:min(17vw,44vh)}}
+#clock small{font-size:.28em;font-weight:500;color:var(--dim);letter-spacing:0;margin-left:.15em}
+#date{color:var(--dim);font-size:clamp(17px,2.6vw,24px);margin-top:6px}
+#nextAlarm{margin-top:10px;display:inline-flex;align-items:center;gap:8px;color:var(--alarm);font-size:17px;background:none;border:0;padding:0;min-height:44px}
+#nextAlarm.off{color:var(--dim)}
+#wx{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px}
+#now{display:flex;align-items:center;gap:14px}
+#now .t{font-size:clamp(48px,12vw,76px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+@media (orientation:landscape){#now .t{font-size:min(9vw,15vh)}}
+#now .ph{font-size:18px}
+#now .sub{color:var(--dim);font-size:14px}
+#days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px;text-align:center}
+#days .d{font-size:13px;color:var(--dim)}
+#days .hi{font-weight:600;font-variant-numeric:tabular-nums}
+#days .lo{color:var(--dim);font-variant-numeric:tabular-nums}
+#days .pc{font-size:13px;color:var(--sky);min-height:1.3em}
+#days svg{display:block;margin:4px auto}
+#narr{color:var(--dim);font-size:14px;margin-top:10px}
+#foot{display:flex;justify-content:space-between;gap:10px;color:var(--dim);font-size:13px;flex-wrap:wrap}
+#foot a{color:var(--dim)}
+@media (orientation:landscape) and (max-height:500px){#app{gap:4px}#narr,#wx .sr{display:none}#wx{padding:12px 14px}#days{margin-top:8px;padding-top:8px}#days svg{width:28px;height:28px;margin:2px auto}#now{gap:10px}#bar button{min-height:40px}#nextAlarm{margin-top:4px}}
+#arm{position:fixed;inset:auto 16px max(16px,env(safe-area-inset-bottom)) 16px;background:var(--alarm);color:#1b0b08;border-radius:16px;padding:14px 16px;font-weight:600;text-align:center;font-size:16px}
+#arm[hidden]{display:none}
+</style>
+<div id="app">
+  <div id="bar">
+    <div class="place" id="place">Weather station</div>
+    <div class="btns">
+      <button id="dimBtn" aria-label="Dim screen">Dim</button>
+      <button id="alarmBtn" aria-label="Alarm settings">Alarm</button>
+      <button id="setBtn" aria-label="Weather settings">Setup</button>
+    </div>
+  </div>
+  <div id="main">
+    <div>
+      <div id="clock">--:--</div>
+      <div id="date"></div>
+      <button id="nextAlarm" class="off">Alarm off</button>
+    </div>
+    <div id="wx">
+      <div id="now"><div class="sub">Tap Setup and choose your location to show the weather.</div></div>
+      <div id="days"></div>
+      <div id="narr"></div>
+    </div>
+  </div>
+  <div id="foot"><span id="upd"></span><span>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</span></div>
+</div>
+<div id="arm">Tap anywhere to arm the alarm sound and keep the screen on</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px 22px 0 0;width:min(560px,100%);max-height:92%;overflow:auto;padding:20px max(18px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom))}
+@media (orientation:landscape){.sheet{align-items:center}.card{border-radius:22px;max-height:96%}}
+.card h2{margin:0 0 4px;font-size:22px}
+.card p{margin:0 0 14px;color:var(--dim);font-size:14px}
+.card label{display:block;font-size:14px;color:var(--dim);margin:14px 0 6px}
+.card input[type=text],.card input[type=password],.card input[type=time],.card select{width:100%;min-height:46px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 12px}
+.card input[type=time]{font-size:40px;min-height:72px;text-align:center;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{flex:1;min-width:40px;padding:0;color:var(--dim)}
+.chips button[aria-pressed=true]{background:var(--alarm);border-color:var(--alarm);color:#1b0b08;font-weight:600}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:16px}
+.tog input{width:28px;height:28px;accent-color:var(--alarm)}
+.acts{display:flex;gap:10px;margin-top:20px}
+.acts button{flex:1}
+.primary{background:var(--sky);border-color:var(--sky);color:#06202b;font-weight:600}
+.err{color:var(--alarm);font-size:14px;margin-top:10px;min-height:1em}
+.note{color:var(--dim);font-size:13px;margin-top:12px}
+</style>
+<div class="sheet" id="setSheet" hidden>
+  <div class="card" role="dialog" aria-labelledby="setH">
+    <h2 id="setH">Weather setup</h2>
+    <p>Weather comes from Open-Meteo — free, no account or key. Your location is stored on this phone only.</p>
+    <label for="placeQ">Location (city or ZIP code)</label>
+    <input type="text" id="placeQ" placeholder="e.g. Albany, NY" autocomplete="off">
+    <button type="button" id="geoBtn" style="width:100%;margin-top:10px">Use my current location</button>
+    <div class="row">
+      <div><label for="units">Units</label><select id="units"><option value="e">°F, mph</option><option value="m">°C, km/h</option></select></div>
+      <div><label for="h24">Clock</label><select id="h24"><option value="0">12-hour</option><option value="1">24-hour</option></select></div>
+    </div>
+    <div class="err" id="setErr"></div>
+    <div class="acts"><button id="setCancel">Cancel</button><button class="primary" id="setSave">Save</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="alSheet" hidden>
+  <div class="card" role="dialog" aria-labelledby="alH">
+    <h2 id="alH">Alarm</h2>
+    <p>Runs entirely on this phone. It never uses the internet, so it works in Airplane Mode.</p>
+    <input type="time" id="atime" aria-label="Alarm time" value="07:00">
+    <label>Repeat</label>
+    <div class="chips" id="days7"></div>
+    <div class="row">
+      <div><label for="sound">Sound</label><select id="sound"><option value="chime">Chime</option><option value="beep">Classic beeps</option><option value="soft">Soft pulse</option><option value="bell">Bell</option></select></div>
+      <div><label for="snz">Snooze</label><select id="snz"><option>5</option><option selected>9</option><option>10</option><option>15</option></select></div>
+    </div>
+    <div class="tog"><span>Start quiet, get louder</span><input type="checkbox" id="ramp" checked></div>
+    <div class="tog"><span>Alarm on</span><input type="checkbox" id="aon"></div>
+    <div class="acts"><button id="testBtn">Test sound</button><button class="primary" id="alSave">Save</button></div>
+    <div class="note">Leave this app open and plugged in with the phone face-up, like a bedside clock. If you lock the phone or switch apps, iOS pauses web apps and the alarm can't ring — the app keeps the screen on for you.</div>
+  </div>
+</div>
+
+<style>
+#ring{position:fixed;inset:0;z-index:9;background:var(--alarm);color:#1b0b08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;animation:pulse 2s ease-in-out infinite}
+#ring[hidden]{display:none}
+#ring .big{font-size:clamp(72px,22vw,180px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#ring .fc{font-size:18px;max-width:30em}
+#ring .acts{width:min(520px,100%)}
+#ring .big small{font-size:.3em;margin-left:.15em}
+#ring button{min-height:76px;font-size:20px;white-space:nowrap;font-weight:700;border-radius:20px;background:#1b0b08;color:#fff;border:0}
+#ring #snoozeBtn{background:rgba(27,11,8,.15);color:#1b0b08}
+@keyframes pulse{50%{background:#ff8a6e}}
+</style>
+<div id="ring" hidden role="alertdialog" aria-label="Alarm ringing">
+  <div>Good morning</div>
+  <div class="big" id="ringTime"></div>
+  <div class="fc" id="ringFc"></div>
+  <div class="acts"><button id="snoozeBtn">Snooze</button><button id="stopBtn">Stop</button></div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : { ...d, ...v }; } catch { return d; } };
+const loadRaw = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const dkey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const S = load('ws.settings', { query: '', lat: null, lon: null, place: '', units: 'e', h24: false });
+const A = load('ws.alarm', { time: '07:00', on: false, days: [0, 1, 2, 3, 4, 5, 6], sound: 'chime', snooze: 9, ramp: true });
+let fired = loadRaw('ws.fired', '');
+let snoozeUntil = loadRaw('ws.snooze', null);
+let dim = loadRaw('ws.dim', 0);
+let wxCache = loadRaw('ws.wx', null); if (wxCache && !wxCache.d) wxCache = null;
+
+/* ---------- Clock ---------- */
+function fmtTime(d, withAmPm) {
+  let h = d.getHours(), m = pad(d.getMinutes());
+  if (S.h24) return pad(h) + ':' + m;
+  const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12;
+  return withAmPm ? `${h}:${m}<small>${ap}</small>` : `${h}:${m} ${ap}`;
+}
+function fmtHM(hm) { const [h, m] = hm.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); return fmtTime(d, false); }
+
+function nextAlarmDate(now) {
+  if (snoozeUntil) return new Date(snoozeUntil);
+  if (!A.on || !A.days.length) return null;
+  const [h, m] = A.time.split(':').map(Number);
+  for (let i = 0; i < 8; i++) {
+    const t = new Date(now); t.setDate(t.getDate() + i); t.setHours(h, m, 0, 0);
+    if (t > now && A.days.includes(t.getDay())) return t;
+  }
+  return null;
+}
+function renderNext(now) {
+  const n = nextAlarmDate(now), el = $('nextAlarm');
+  if (!n) { el.textContent = 'Alarm off'; el.className = 'off'; return; }
+  const mins = Math.round((n - now) / 60000), h = Math.floor(mins / 60), m = mins % 60;
+  el.className = '';
+  el.textContent = (snoozeUntil ? 'Snoozed until ' : 'Alarm ') + fmtTime(n, false) + ' · in ' + (h ? h + ' h ' : '') + m + ' min';
+}
+
+let lastMin = '';
+function tick() {
+  const now = new Date();
+  const mk = now.getHours() + ':' + now.getMinutes();
+  if (mk !== lastMin) {
+    lastMin = mk;
+    $('clock').innerHTML = fmtTime(now, true);
+    $('date').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    renderNext(now);
+  }
+  if (!ringing) $('ringTime').textContent = '';
+  else $('ringTime').innerHTML = fmtTime(now, true);
+  checkAlarm(now);
+}
+
+/* ---------- Alarm (no network anywhere in this section) ---------- */
+let ringing = false;
+function checkAlarm(now) {
+  if (ringing) return;
+  if (snoozeUntil) {
+    if (now.getTime() >= snoozeUntil) { snoozeUntil = null; save('ws.snooze', null); ring(); }
+    return;
+  }
+  if (!A.on) return;
+  const [h, m] = A.time.split(':').map(Number);
+  const t = new Date(now); t.setHours(h, m, 0, 0);
+  const k = dkey(t) + ' ' + A.time;
+  // Rings at the set minute; also catches up (within 30 min) if iOS paused the page.
+  if (now >= t && now - t < 30 * 60000 && A.days.includes(t.getDay()) && fired !== k) {
+    fired = k; save('ws.fired', fired); ring();
+  }
+}
+function markTodayIfPassed() {
+  const now = new Date(), [h, m] = A.time.split(':').map(Number);
+  const t = new Date(now); t.setHours(h, m, 0, 0);
+  if (t <= now) { fired = dkey(t) + ' ' + A.time; save('ws.fired', fired); }
+}
+
+let ctx = null, keep = null, armed = false, wake = null;
+function arm() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    ctx = new AC();
+    // A silent source keeps the audio engine awake so the alarm can start later without a tap.
+    keep = ctx.createConstantSource ? ctx.createConstantSource() : ctx.createOscillator();
+    const g = ctx.createGain(); g.gain.value = 0; keep.connect(g).connect(ctx.destination); keep.start();
+  }
+  ctx.resume().catch(() => {});
+  armed = true; $('arm').hidden = true;
+  keepAwake();
+}
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { if (armed) { ctx?.resume().catch(() => {}); keepAwake(); } tick(); }
+});
+document.addEventListener('pointerdown', () => { if (!armed || ctx?.state !== 'running') arm(); }, true);
+
+function tone(f, at, dur, vol, type = 'sine', bend = 0) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, at);
+  if (bend) o.frequency.exponentialRampToValueAtTime(f * bend, at + dur);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), at + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + dur + 0.05);
+}
+const PATTERNS = {
+  chime: (t, v) => [659, 784, 988, 784].forEach((f, i) => tone(f, t + i * 0.28, 0.9, v)),
+  beep: (t, v) => [0, 0.25, 0.5, 0.75].forEach(d => tone(2000, t + d, 0.12, v * 0.6, 'square')),
+  soft: (t, v) => { tone(440, t, 1.4, v); tone(554, t + 0.05, 1.4, v * 0.6); },
+  bell: (t, v) => { tone(880, t, 1.8, v); tone(1760, t, 1.2, v * 0.3); tone(1320, t, 1.5, v * 0.2); }
+};
+let ringTimer = null, ringStart = 0;
+function playPattern(name, elapsed) {
+  if (!ctx) return;
+  ctx.resume().catch(() => {});
+  const v = A.ramp ? Math.min(0.9, 0.08 + elapsed / 45000 * 0.82) : 0.9;
+  PATTERNS[name](ctx.currentTime + 0.05, v);
+}
+function ring() {
+  ringing = true; ringStart = Date.now();
+  $('ring').hidden = false; $('ringTime').innerHTML = fmtTime(new Date(), true);
+  $('snoozeBtn').textContent = 'Snooze ' + A.snooze + ' min';
+  $('ringFc').textContent = todayLine();
+  playPattern(A.sound, 0);
+  ringTimer = setInterval(() => {
+    const el = Date.now() - ringStart;
+    if (el > 20 * 60000) return snooze(); // stops after 20 minutes and snoozes
+    playPattern(A.sound, el);
+  }, 2000);
+  keepAwake();
+}
+function stopRing() { ringing = false; clearInterval(ringTimer); $('ring').hidden = true; renderNext(new Date()); }
+function snooze() { stopRing(); snoozeUntil = Date.now() + A.snooze * 60000; save('ws.snooze', snoozeUntil); renderNext(new Date()); }
+$('stopBtn').onclick = () => { snoozeUntil = null; save('ws.snooze', null); stopRing(); };
+$('snoozeBtn').onclick = snooze;
+
+/* ---------- Alarm sheet ---------- */
+$('days7').innerHTML = DAYS.map((d, i) => `<button type="button" data-d="${i}" aria-pressed="false">${d[0]}<span style="position:absolute;left:-9999px">${d}</span></button>`).join('');
+$('days7').onclick = e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };
+function openAlarm() {
+  $('atime').value = A.time; $('sound').value = A.sound; $('snz').value = String(A.snooze);
+  $('ramp').checked = A.ramp; $('aon').checked = A.on;
+  $('days7').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', A.days.includes(+b.dataset.d)));
+  $('alSheet').hidden = false;
+}
+$('alarmBtn').onclick = openAlarm; $('nextAlarm').onclick = openAlarm;
+$('alSave').onclick = () => {
+  A.time = $('atime').value || '07:00'; A.sound = $('sound').value; A.snooze = +$('snz').value;
+  A.ramp = $('ramp').checked; A.on = $('aon').checked;
+  A.days = [...$('days7').querySelectorAll('button[aria-pressed=true]')].map(b => +b.dataset.d);
+  if (!A.days.length) A.days = [0, 1, 2, 3, 4, 5, 6];
+  save('ws.alarm', A); markTodayIfPassed();
+  snoozeUntil = null; save('ws.snooze', null);
+  $('alSheet').hidden = true; lastMin = ''; tick();
+};
+$('testBtn').onclick = () => { arm(); const p = PATTERNS[$('sound').value]; if (ctx && p) p(ctx.currentTime + 0.05, 0.7); };
+$('alSheet').onclick = e => { if (e.target.id === 'alSheet') $('alSheet').hidden = true; };
+
+/* ---------- Dim ---------- */
+const DIM = [1, 0.5, 0.22];
+function applyDim() { $('app').style.filter = dim ? `brightness(${DIM[dim]})` : ''; $('dimBtn').textContent = dim ? 'Dim ' + dim : 'Dim'; }
+$('dimBtn').onclick = () => { dim = (dim + 1) % DIM.length; save('ws.dim', dim); applyDim(); };
+
+/* ---------- Weather (Open-Meteo, no key) ---------- */
+const CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+async function getJSON(u) {
+  const r = await fetch(u, { cache: 'no-store' });
+  if (!r.ok) throw new Error('The weather service returned an error (' + r.status + ').');
+  return r.json();
+}
+async function findPlace(q) {
+  const j = await getJSON('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=' + encodeURIComponent(q.split(',')[0].trim()) + (/^\d{5}$/.test(q.trim()) ? '&countryCode=US' : ''));
+  const l = j?.results?.[0];
+  if (!l) throw new Error('Could not find that location. Try a city name.');
+  return { lat: l.latitude, lon: l.longitude, place: [l.name, l.admin1 || l.country].filter(Boolean).join(', ') };
+}
+// WMO weather code -> [icon code, day phrase]
+function wmo(c, day) {
+  const M = { 0: [day ? 32 : 31, day ? 'Sunny' : 'Clear'], 1: [day ? 34 : 33, 'Mostly clear'], 2: [day ? 30 : 29, 'Partly cloudy'], 3: [26, 'Cloudy'], 45: [20, 'Fog'], 48: [20, 'Freezing fog'], 51: [9, 'Light drizzle'], 53: [9, 'Drizzle'], 55: [9, 'Heavy drizzle'], 56: [8, 'Freezing drizzle'], 57: [8, 'Freezing drizzle'], 61: [11, 'Light rain'], 63: [12, 'Rain'], 65: [12, 'Heavy rain'], 66: [10, 'Freezing rain'], 67: [10, 'Freezing rain'], 71: [13, 'Light snow'], 73: [16, 'Snow'], 75: [16, 'Heavy snow'], 77: [13, 'Snow grains'], 80: [11, 'Showers'], 81: [12, 'Rain showers'], 82: [12, 'Heavy showers'], 85: [14, 'Snow showers'], 86: [16, 'Heavy snow showers'], 95: [4, 'Thunderstorms'], 96: [4, 'Thunderstorms with hail'], 99: [4, 'Thunderstorms with hail'] };
+  return M[c] || [26, ''];
+}
+let wxErr = '';
+async function loadWeather() {
+  if (S.lat == null) { renderWeather(); return; }
+  if (!navigator.onLine) { wxErr = 'Offline — showing last weather.'; renderWeather(); return; }
+  const f = S.units === 'm';
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + S.lat + '&longitude=' + S.lon +
+    '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
+    '&timezone=auto&forecast_days=5' + (f ? '' : '&temperature_unit=fahrenheit&wind_speed_unit=mph');
+  try {
+    const j = await getJSON(u);
+    wxCache = { at: Date.now(), units: S.units, d: j }; save('ws.wx', wxCache); wxErr = '';
+  } catch (e) { wxErr = /fetch|Load failed|NetworkError/i.test(e.message) ? 'Could not reach the weather service.' : e.message; }
+  renderWeather();
+}
+
+function icon(code, s = 48) {
+  const c = +code;
+  const sun = '<circle cx="24" cy="24" r="8" fill="#ffbe50"/><g stroke="#ffbe50" stroke-width="3" stroke-linecap="round"><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11 11l3.5 3.5M33.5 33.5L37 37M11 37l3.5-3.5M33.5 14.5L37 11"/></g>';
+  const moon = '<path d="M30 8a16 16 0 1 0 10 26A13 13 0 0 1 30 8z" fill="#cfd8ea"/>';
+  const cloud = (y = 0, f = '#dfe5ef') => `<path transform="translate(0 ${y})" d="M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 8 8 0 0 0-1 18z" fill="${f}"/>`;
+  const drops = '<g stroke="#7fd8ff" stroke-width="3" stroke-linecap="round"><path d="M17 40l-2 5M25 40l-2 5M33 40l-2 5"/></g>';
+  const flakes = '<g fill="#fff"><circle cx="16" cy="43" r="2"/><circle cx="24" cy="45" r="2"/><circle cx="32" cy="43" r="2"/></g>';
+  const bolt = '<path d="M25 36l-5 8h5l-3 6 8-10h-5l3-4z" fill="#ffbe50"/>';
+  let b;
+  if (c <= 4 || c === 37 || c === 38 || c === 47) b = cloud(-4, '#9aa3b5') + bolt;
+  else if ([5, 6, 7, 8, 10, 17, 18, 35].includes(c)) b = cloud(-4) + '<g stroke="#7fd8ff" stroke-width="3" stroke-linecap="round"><path d="M17 40l-2 5M25 40l-2 5"/></g><circle cx="33" cy="43" r="2" fill="#fff"/>';
+  else if ([9, 11, 12, 39, 40, 45].includes(c)) b = cloud(-4) + drops;
+  else if ([13, 14, 15, 16, 41, 42, 43, 46].includes(c)) b = cloud(-4) + flakes;
+  else if (c >= 19 && c <= 22) b = '<g stroke="#b5bdcc" stroke-width="3" stroke-linecap="round"><path d="M8 18h32M6 26h36M10 34h28"/></g>';
+  else if (c === 23 || c === 24) b = '<g stroke="#cfd8ea" stroke-width="3" fill="none" stroke-linecap="round"><path d="M6 18h24a5 5 0 1 0-5-5M6 26h32a5 5 0 1 1-5 5M6 34h16"/></g>';
+  else if (c === 26) b = cloud(0, '#b5bdcc') + cloud(-6);
+  else if (c === 27 || c === 29) b = '<g transform="translate(6 -6) scale(.75)">' + moon + '</g>' + cloud(2);
+  else if (c === 28 || c === 30) b = '<g transform="translate(6 -6) scale(.75)">' + sun + '</g>' + cloud(2);
+  else if (c === 31 || c === 33) b = moon;
+  else if (c === 32 || c === 34 || c === 36 || c === 25) b = sun;
+  else b = cloud(0);
+  return `<svg width="${s}" height="${s}" viewBox="0 0 48 52" aria-hidden="true">${b}</svg>`;
+}
+const clockStr = iso => { if (!iso) return ''; const [h, m] = iso.slice(11, 16).split(':').map(Number); const d = new Date(); d.setHours(h, m); return fmtTime(d, false); };
+const R = v => v == null ? '--' : Math.round(v);
+
+function todayLine() {
+  const d = wxCache?.d?.daily; if (!d) return '';
+  return [wmo(d.weather_code[0], 1)[1], 'High ' + R(d.temperature_2m_max[0]) + '°', 'Low ' + R(d.temperature_2m_min[0]) + '°', d.precipitation_probability_max?.[0] >= 20 ? d.precipitation_probability_max[0] + '% chance of precipitation' : ''].filter(Boolean).join(' · ');
+}
+function renderWeather() {
+  $('place').textContent = S.place || 'Weather station';
+  if (S.lat == null) {
+    $('now').innerHTML = '<div class="sub">Tap Setup and choose your location to show the weather. The clock and alarm already work.</div>';
+    $('days').innerHTML = ''; $('narr').textContent = ''; $('upd').textContent = ''; return;
+  }
+  if (!wxCache?.d) { $('now').innerHTML = `<div class="sub">${esc(wxErr || 'Loading weather…')}</div>`; return; }
+  const { current: c = {}, daily: d } = wxCache.d;
+  const wu = wxCache.units === 'm' ? 'km/h' : 'mph';
+  const [ic, ph] = wmo(c.weather_code, c.is_day);
+  const bits = ['Feels ' + R(c.apparent_temperature) + '°', R(c.relative_humidity_2m) + '% humidity', 'Wind ' + (c.wind_direction_10m != null ? CARD[Math.round(c.wind_direction_10m / 22.5) % 16] + ' ' : '') + R(c.wind_speed_10m) + ' ' + wu].join(' · ');
+  $('now').innerHTML = `${icon(ic, 64)}<div><div class="t">${esc(R(c.temperature_2m))}°</div></div><div><div class="ph">${esc(ph)}</div><div class="sub">${esc(bits)}</div>${d?.sunrise ? `<div class="sub sr">Sunrise ${esc(clockStr(d.sunrise[0]))} · Sunset ${esc(clockStr(d.sunset[0]))}</div>` : ''}</div>`;
+  if (d) {
+    $('days').innerHTML = d.time.slice(0, 5).map((t, i) => {
+      const [y, m, dd] = t.split('-').map(Number);
+      const name = i === 0 ? 'Today' : DAYS[new Date(y, m - 1, dd).getDay()];
+      const pc = d.precipitation_probability_max?.[i];
+      return `<div><div class="d">${esc(name)}</div>${icon(wmo(d.weather_code[i], 1)[0], 34)}<div class="hi">${esc(R(d.temperature_2m_max[i]))}°</div><div class="lo">${esc(R(d.temperature_2m_min[i]))}°</div><div class="pc">${pc >= 20 ? esc(pc) + '%' : ''}</div></div>`;
+    }).join('');
+    $('narr').textContent = 'Today: ' + todayLine();
+  }
+  $('upd').textContent = (wxErr ? wxErr + ' ' : '') + 'Updated ' + fmtTime(new Date(wxCache.at), false);
+}
+
+/* ---------- Setup sheet ---------- */
+let geo = null;
+$('setBtn').onclick = () => {
+  geo = null; $('placeQ').value = S.query; $('units').value = S.units;
+  $('h24').value = S.h24 ? '1' : '0'; $('setErr').textContent = '';
+  $('setSheet').hidden = false;
+};
+$('geoBtn').onclick = () => {
+  if (!navigator.geolocation) { $('setErr').textContent = 'Location is not available here. Type a city instead.'; return; }
+  $('geoBtn').textContent = 'Finding you…';
+  navigator.geolocation.getCurrentPosition(p => {
+    geo = { lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3), place: 'My location' };
+    $('placeQ').value = 'My location'; $('geoBtn').textContent = 'Use my current location';
+  }, () => { $('setErr').textContent = 'Location permission was denied. Type a city instead.'; $('geoBtn').textContent = 'Use my current location'; }, { timeout: 15000 });
+};
+$('setCancel').onclick = () => { $('setSheet').hidden = true; };
+$('setSheet').onclick = e => { if (e.target.id === 'setSheet') $('setSheet').hidden = true; };
+$('setSave').onclick = async () => {
+  const btn = $('setSave'); btn.disabled = true; btn.textContent = 'Checking…'; $('setErr').textContent = '';
+  const prev = { ...S };
+  try {
+    S.units = $('units').value; S.h24 = $('h24').value === '1';
+    const q = $('placeQ').value.trim();
+    if (geo && q === 'My location') { Object.assign(S, geo); S.query = q; }
+    else if (!q) throw new Error('Enter a city or ZIP code.');
+    else if (q !== S.query || S.lat == null) { Object.assign(S, await findPlace(q)); S.query = q; }
+    save('ws.settings', S);
+    if (S.units !== prev.units || S.lat !== prev.lat) { wxCache = null; save('ws.wx', null); }
+    $('setSheet').hidden = true; lastMin = ''; tick(); loadWeather();
+  } catch (e) {
+    Object.assign(S, prev);
+    $('setErr').textContent = /fetch|Load failed|NetworkError/i.test(e.message) ? 'Could not reach the weather service. Check the internet connection.' : e.message;
+  } finally { btn.disabled = false; btn.textContent = 'Save'; }
+};
+
+/* ---------- Start ---------- */
+applyDim(); tick(); renderWeather(); loadWeather();
+setInterval(tick, 1000);
+setInterval(loadWeather, 15 * 60000);
+addEventListener('online', loadWeather);
+}
+</script>
+</body>
+</html>
